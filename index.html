@@ -1,1 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Football Intelligence</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08111d;color:white;font-family:Arial,sans-serif}
+header{padding:18px;background:#101e30;border-bottom:2px solid #20d5a0}
+h1{margin:0;color:#20d5a0;font-size:25px}
+header p{margin:6px 0 0;color:#aab8c8;font-size:12px}
+main{padding:15px;max-width:850px;margin:auto}
+.score{display:flex;justify-content:space-around;align-items:center;background:#14243a;padding:16px;border-radius:12px;text-align:center}
+.score strong{font-size:27px}
+.clock{color:#20d5a0;font-size:22px}
+.pitch{position:relative;background:#167b46;border:3px solid white;border-radius:8px;overflow:hidden;margin-top:15px}
+canvas{display:block;width:100%;height:auto}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+button{background:#20d5a0;color:#061b17;border:0;padding:12px 17px;border-radius:8px;font-weight:bold}
+button.secondary{background:#24364c;color:white}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.card{background:#14243a;padding:14px 5px;text-align:center;border-radius:9px}
+.card b{display:block;color:#20d5a0;font-size:22px;margin-bottom:5px}
+.card span{font-size:11px;color:#b5c2d1}
+.note{color:#aab8c8;font-size:12px;line-height:1.5;margin-top:15px}
+</style>
+</head>
+<body>
+<header>
+<h1>NEXUS FOOTBALL INTELLIGENCE</h1>
+<p>See the game. Understand the game. Discover what the numbers hide.</p>
+</header>
+<main>
+<div class="score">
+<div><b>ARSENAL</b><br><strong id="home">0</strong></div>
+<div><div class="clock" id="clock">00:00</div><small>LIVE SIMULATION</small></div>
+<div><b>REAL MADRID</b><br><strong id="away">0</strong></div>
+</div>
 
+<div class="pitch">
+<canvas id="field" width="700" height="440"></canvas>
+</div>
+
+<div class="controls">
+<button onclick="start()">▶ Start</button>
+<button class="secondary" onclick="pause()">Ⅱ Pause</button>
+<button class="secondary" onclick="reset()">↻ Reset</button>
+</div>
+
+<div class="stats">
+<div class="card"><b id="pos">50%</b><span>POSSESSION</span></div>
+<div class="card"><b id="shots">0</b><span>TOTAL SHOTS</span></div>
+<div class="card"><b id="target">0</b><span>SHOTS ON TARGET</span></div>
+<div class="card"><b id="passes">0</b><span>PASSES</span></div>
+<div class="card"><b id="attacks">0</b><span>ATTACKS</span></div>
+<div class="card"><b id="tackles">0</b><span>TACKLES</span></div>
+</div>
+<p class="note">NEXUS demonstration mode: match events and statistics are simulated for testing. They are not real team statistics or verified predictions.</p>
+</main>
+<script>
+const c=document.getElementById("field");
+const ctx=c.getContext("2d");
+let players=[],ball={x:350,y:220,dx:2,dy:1};
+let running=false,seconds=0,goals=[0,0];
+let stats={shots:0,target:0,passes:0,attacks:0,tackles:0};
+for(let team=0;team<2;team++){
+ for(let i=0;i<11;i++){
+  players.push({
+   x:team===0?80+(i%4)*48:430+(i%4)*48,
+   y:45+Math.floor(i/4)*105+(i%2)*25,
+   team
+  });
+ }
+}
+function draw(){
+ ctx.clearRect(0,0,700,440);
+ ctx.fillStyle="#167b46";ctx.fillRect(0,0,700,440);
+ for(let i=0;i<7;i++){
+  if(i%2===0){ctx.fillStyle="#ffffff0b";ctx.fillRect(i*100,0,100,440);}
+ }
+ ctx.strokeStyle="white";ctx.lineWidth=3;
+ ctx.strokeRect(8,8,684,424);
+ ctx.beginPath();ctx.moveTo(350,8);ctx.lineTo(350,432);
+ ctx.stroke();
+ ctx.beginPath();ctx.arc(350,220,65,0,Math.PI*2);ctx.stroke();
+ ctx.strokeRect(8,130,100,180);ctx.strokeRect(592,130,100,180);
+ ctx.fillStyle="white";
+ ctx.fillRect(0,180,8,80);ctx.fillRect(692,180,8,80);
+ players.forEach(p=>{
+  ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);
+  ctx.fillStyle=p.team===0?"#ef4444":"#facc15";ctx.fill();
+  ctx.strokeStyle="white";ctx.lineWidth=1;ctx.stroke();
+ });
+ ctx.beginPath();ctx.arc(ball.x,ball.y,7,0,Math.PI*2);
+ ctx.fillStyle="white";ctx.fill();
+}
+function update(){
+ if(!running)return;
+ seconds++;
+ document.getElementById("clock").textContent=
+ String(Math.floor(seconds/60)).padStart(2,"0")+":"+
+ String(seconds%60).padStart(2,"0");
+ players.forEach(p=>{
+  p.x+=(Math.random()-.5)*5;
+  p.y+=(Math.random()-.5)*5;
+  p.x=Math.max(20,Math.min(680,p.x));
+  p.y=Math.max(20,Math.min(420,p.y));
+ });
+ ball.x+=ball.dx;ball.y+=ball.dy;
+ if(ball.y<15||ball.y>425)ball.dy*=-1;
+ if(ball.x<15||ball.x>685)ball.dx*=-1;
+ if(seconds%8===0){stats.passes++;}
+ if(seconds%15===0){stats.attacks++;}
+ if(seconds%22===0){stats.tackles++;}
+ if(seconds%30===0){
+  stats.shots++;
+  if(Math.random()<.55)stats.target++;
+ }
+ if(seconds%90===0){
+  if(Math.random()<.5)goals[0]++;else goals[1]++;
+  document.getElementById("home").textContent=goals[0];
+  document.getElementById("away").textContent=goals[1];
+ }
+ document.getElementById("shots").textContent=stats.shots;
+ document.getElementById("target").textContent=stats.target;
+ document.getElementById("passes").textContent=stats.passes;
+ document.getElementById("attacks").textContent=stats.attacks;
+ document.getElementById("tackles").textContent=stats.tackles;
+ document.getElementById("pos").textContent=
+ (45+Math.floor(Math.random()*11))+"%";
+ draw();
+}
+let timer;
+function start(){
+ if(running)return;
+ running=true;
+ timer=setInterval(update,1000);
+}
+function pause(){running=false;clearInterval(timer);}
+function reset(){
+ pause();seconds=0;goals=[0,0];
+ stats={shots:0,target:0,passes:0,attacks:0,tackles:0};
+ document.getElementById("home").textContent=0;
+ document.getElementById("away").textContent=0;
+ document.getElementById("clock").textContent="00:00";
+ ["shots","target","passes","attacks","tackles"].forEach(id=>
+ document.getElementById(id).textContent=0);
+ document.getElementById("pos").textContent="50%";
+ draw();
+}
+draw();
+</script>
+</body>
+</html>
